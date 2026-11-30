@@ -4,6 +4,7 @@
 //   GET /api/scrape?type=<top|categories|category|page|videos>&url=<encoded>
 //   GET /api/play?stream=<encoded>
 // Scraping mirrors the Enigma2 plugin's regex screens.
+// API is locked to same-origin, or explicit ALLOWED_ORIGINS (+ X-API-Key).
 
 const http = require('http');
 const https = require('https');
@@ -16,7 +17,55 @@ const PUBLIC_DIR = path.join(__dirname, 'public');
 const SITE = 'https://www.hd-easyporn.com';
 const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Safari/537.36';
 
-// ---- static --------------------------------------------------------------
+// Origins allowed to hit /api/* from a browser.
+// Default = same origin only. Override: ALLOWED_ORIGINS="https://a.example,https://b.example"
+const ALLOWED_ORIGINS = (process.env.ALLOWED_ORIGINS || '')
+  .split(',').map(s => s.trim()).filter(Boolean);
+
+// Required for any non-same-origin call.
+// Leave unset to allow same-origin requests only.
+const API_KEY = process.env.API_KEY || '';
+
+// ---- CORS + guards ------------------------------------------------------
+
+function isSameOrigin(req) {
+  const origin = req.headers.origin;
+  if (!origin) return true; // no Origin header → server-to-server / curl
+  const host = req.headers.host || '';
+  try {
+    return new URL(origin).host === host;
+  } catch { return false; }
+}
+
+function applyCors(req, res) {
+  const origin = req.headers.origin;
+
+  if (isSameOrigin(req)) {
+    if (origin) res.setHeader('Access-Control-Allow-Origin', origin);
+    res.setHeader('Access-Control-Allow-Credentials', 'true');
+    res.setHeader('Vary', 'Origin');
+    return true;
+  }
+
+  if (origin && ALLOWED_ORIGINS.includes(origin)) {
+    res.setHeader('Access-Control-Allow-Origin', origin);
+    res.setHeader('Access-Control-Allow-Credentials', 'true');
+    res.setHeader('Access-Control-Allow-Methods', 'GET, OPTIONS');
+    res.setHeader('Access-Control-Allow-Headers', 'X-API-Key, Content-Type');
+    res.setHeader('Vary', 'Origin');
+    return true;
+  }
+
+  return false;
+}
+
+function rejectForbidden(res) {
+  const body = 'forbidden';
+  res.writeHead(403, { 'Content-Type': 'text/plain', 'Content-Length': body.length });
+  res.end(body);
+}
+
+// ---- static -------------------------------------------------------------
 
 const MIME = {
   '.html': 'text/html; charset=utf-8',
@@ -114,6 +163,32 @@ function sendJson(res, code, data) {
 
 const server = http.createServer(async (req, res) => {
   const parsed = new URL(req.url, `http://${req.headers.host || 'localhost'}`);
+  const isApi  = parsed.pathname.startsWith('/api/');
+
+  // CORS preflight
+  if (req.method === 'OPTIONS') {
+    if (!applyCors(req, res)) return rejectForbidden(res);
+    res.writeHead(204);
+    return res.end();
+  }
+
+  if (isApi) {
+    // 1) CORS gate — same-origin OR whitelisted origin
+    if (!applyCors(req, res)) return rejectForbidden(res);
+
+    // 2) cross-origin also needs a matching key
+    if (!isSameOrigin(req)) {
+      const key = req.headers['x-api-key'];
+      if (!API_KEY || key !== API_KEY) return rejectForbidden(res);
+    }
+
+    // 3) method lock
+    if (req.method !== 'GET') {
+      res.writeHead(405); return res.end('method not allowed');
+    }
+  }
+
+  // ---- routes ----
 
   if (parsed.pathname === '/api/scrape') {
     const type   = parsed.searchParams.get('type');
@@ -140,6 +215,7 @@ const server = http.createServer(async (req, res) => {
     return sendJson(res, 200, { ok: true, stream });
   }
 
+  // static fallthrough
   if (req.method === 'GET') return serveStatic(res, parsed.pathname);
 
   res.writeHead(405); res.end('method not allowed');
@@ -148,4 +224,6 @@ const server = http.createServer(async (req, res) => {
 server.listen(PORT, () => {
   console.log(`easyporn web — made by Jay — http://localhost:${PORT}`);
   console.log(`static: ${PUBLIC_DIR}`);
+  console.log(`allowed origins: ${ALLOWED_ORIGINS.length ? ALLOWED_ORIGINS.join(', ') : 'same-origin only'}`);
+  console.log(`api key: ${API_KEY ? 'required for cross-origin' : 'not set'}`);
 });
