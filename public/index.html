@@ -25,7 +25,7 @@
     }
     nav button:hover { background: #262626; }
     nav button:active { background: #303030; }
-    main { flex: 1; padding: 16px 24px 24px; max-width: 1100px; width: 100%; margin: 0 auto; }
+    main { flex: 1; padding: 16px 24px 24px; max-width: 960px; width: 100%; margin: 0 auto; }
     #breadcrumb { color: #888; font-size: 13px; margin-bottom: 12px; min-height: 18px; }
     #search-bar { display: flex; gap: 8px; margin-bottom: 16px; }
     #search-bar[hidden] { display: none; }
@@ -39,29 +39,20 @@
       border-radius: 6px; padding: 8px 16px; cursor: pointer;
     }
     #search-go:hover { background: #262626; }
-
-    /* grid of cards */
-    ul#listing {
-      list-style: none; padding: 0; margin: 0;
-      display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
-      gap: 14px;
-    }
-    ul#listing li { background: #181818; border: 1px solid #222; border-radius: 8px; overflow: hidden; }
+    
+    ul#listing { list-style: none; padding: 0; margin: 0; }
+    ul#listing li { padding: 10px 0; border-bottom: 1px solid #1e1e1e; }
+    ul#listing li:last-child { border-bottom: none; }
     ul#listing a {
-      color: #eee; text-decoration: none; display: block;
+      color: #6cf; text-decoration: none; font-size: 15px;
+      display: flex; gap: 12px; align-items: center; word-break: break-word;
     }
-    ul#listing a:hover { background: #1f1f1f; }
-    ul#listing .thumb {
-      width: 100%; aspect-ratio: 16 / 9; object-fit: cover;
-      background: #222; display: block;
-    }
-    ul#listing .label {
-      padding: 8px 10px; font-size: 13px; line-height: 1.3;
-      display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
-      overflow: hidden;
+    ul#listing a:hover span { text-decoration: underline; }
+    ul#listing img {
+      width: 120px; height: 68px; object-fit: cover;
+      border-radius: 4px; flex-shrink: 0; background: #222;
     }
 
-    #player { width: 100%; max-height: 70vh; background: #000; border-radius: 8px; margin: 12px 0; }
     #status { color: #888; font-size: 13px; margin-top: 12px; min-height: 18px; }
     #status.error { color: #e66; }
     footer { padding: 16px 24px; color: #666; font-size: 12px; border-top: 1px solid #222; text-align: center; }
@@ -70,7 +61,7 @@
 <body>
   <header>
     <h1>Easyporn</h1>
-    <p class="subtitle">Only for Adult — made by Jay</p>
+    <p class="subtitle">Only for Adult</p>
   </header>
 
   <nav id="menu">
@@ -82,10 +73,12 @@
 
   <main>
     <div id="breadcrumb"></div>
+
     <div id="search-bar" hidden>
       <input id="search-input" type="text" placeholder="Filter this category...">
       <button id="search-go">Go</button>
     </div>
+
     <ul id="listing"></ul>
     <p id="status"></p>
   </main>
@@ -94,7 +87,7 @@
 
   <script>
     // Easyporn front-end — made by Jay
-    // Boots straight into Top Rated. Same-origin proxies for images + streams.
+    // Boots straight into Top Rated. Same-origin /api/scrape backend.
 
     const SITE = 'https://www.hd-easyporn.com';
     const PATHS = {
@@ -119,29 +112,26 @@
       breadcrumb.textContent = parts.filter(Boolean).join(' › ');
     }
     function clearListing() { listing.innerHTML = ''; }
-
-    function addCard(label, onClick, thumb) {
+    
+    function addItem(label, onClick, thumb) {
       const li = document.createElement('li');
-      const a  = document.createElement('a');
+      const a = document.createElement('a');
       a.href = '#';
-
+      
       if (thumb) {
         const img = document.createElement('img');
-        img.className = 'thumb';
-        img.loading = 'lazy';
-        img.alt = '';
+        // route through the proxy so cookies + referer are applied
         img.src = `/api/img?url=${encodeURIComponent(thumb)}`;
-        img.onerror = () => { img.style.display = 'none'; };
+        img.loading = 'lazy';
         a.appendChild(img);
       }
-
-      const span = document.createElement('div');
-      span.className = 'label';
+      
+      const span = document.createElement('span');
       span.textContent = label;
       a.appendChild(span);
-
+      
       a.addEventListener('click', (e) => { e.preventDefault(); onClick(); });
-      li.appendChild(a);
+      li.appendChild(a); 
       listing.appendChild(li);
     }
 
@@ -152,94 +142,115 @@
       return res.json();
     }
     function handleError(e) {
-      console.error(e);
-      setStatus('Nothing... retry', true);
+      console.error(e); setStatus('Nothing... retry', true);
     }
 
+    // ---- views ----------------------------------------------------------
+
     async function loadTop() {
-      clearListing(); setStatus('Loading...'); setBreadcrumb(['Menu', 'Top rated']);
+      clearListing();
+      setStatus('Loading...');
+      setBreadcrumb(['Menu', 'Top rated']);
       try {
         const items = await scrape(SITE + PATHS.top, 'top');
         setStatus('');
         if (!items.length) return setStatus('No results.');
-        items.forEach(it => addCard(it.name, () => loadPage(it.url), it.thumb));
+        items.forEach(it => addItem(it.name, () => loadPage(it.url), it.thumb));
       } catch (e) { handleError(e); }
     }
 
     async function loadPopular() {
-      clearListing(); setStatus('Loading...'); setBreadcrumb(['Menu', 'Most popular']);
+      clearListing();
+      setStatus('Loading...');
+      setBreadcrumb(['Menu', 'Most popular']);
       try {
         const items = await scrape(SITE + PATHS.popular, 'top');
         setStatus('');
         if (!items.length) return setStatus('No results.');
-        items.forEach(it => addCard(it.name, () => loadPage(it.url), it.thumb));
+        items.forEach(it => addItem(it.name, () => loadPage(it.url), it.thumb));
       } catch (e) { handleError(e); }
     }
 
     async function loadCategories() {
-      clearListing(); setStatus('Loading...'); setBreadcrumb(['Menu', 'Categories']);
+      clearListing();
+      setStatus('Loading...');
+      setBreadcrumb(['Menu', 'Categories']);
       try {
         const items = await scrape(SITE + PATHS.categories, 'categories');
         setStatus('');
         if (!items.length) return setStatus('No results.');
-        items.forEach(it => addCard(it.name, () => loadPage(it.url), it.thumb));
+        items.forEach(it => addItem(it.name, () => loadPage(it.url), it.thumb));
       } catch (e) { handleError(e); }
     }
 
     async function loadPage(pageUrl) {
-      clearListing(); setStatus('Loading...'); setBreadcrumb(['Page']);
+      clearListing();
+      setStatus('Loading...');
+      setBreadcrumb(['Page']);
       try {
         const items = await scrape(pageUrl, 'page');
         setStatus('');
         if (!items.length) return setStatus('No results.');
-        items.forEach(it => addCard(it.name, () => loadVideos(it.url), it.thumb));
+        items.forEach(it => addItem(it.name, () => loadVideos(it.url), it.thumb));
       } catch (e) { handleError(e); }
     }
 
     async function loadVideos(url) {
-      clearListing(); setStatus('Loading...'); setBreadcrumb(['Videos']);
+      clearListing();
+      setStatus('Loading...');
+      setBreadcrumb(['Videos']);
       try {
         const items = await scrape(url, 'videos');
         setStatus('');
         if (!items.length) return setStatus('No results.');
-        items.forEach(it => addCard(it.name, () => playStream(it.url), it.poster));
+        // Note: videos list parser doesn't return thumbs, so we only pass label
+        items.forEach(it => addItem(it.name, () => playStream(it.url)));
       } catch (e) { handleError(e); }
     }
 
-    async function playStream(url) {
-      clearListing(); setStatus('Loading stream...'); setBreadcrumb(['Player']);
+    async function playStream(pageUrl) {
+      clearListing();
+      setStatus('Resolving stream...');
+      setBreadcrumb(['Player']);
 
-      const player = document.createElement('video');
-      player.id = 'player';
-      player.controls = true;
-      player.autoplay = true;
-      player.playsInline = true;
-      player.src = `/api/stream?url=${encodeURIComponent(url)}`;
+      try {
+        const res = await fetch(`/api/play?url=${encodeURIComponent(pageUrl)}`,
+                                { credentials: 'same-origin' });
+        if (!res.ok) {
+          const err = await res.json().catch(() => ({}));
+          throw new Error(err.error || `play ${res.status}`);
+        }
+        const { stream } = await res.json();
 
-      const li = document.createElement('li');
-      li.style.gridColumn = '1 / -1';
-      li.style.background = 'transparent';
-      li.style.border = 'none';
-      li.appendChild(player);
-      listing.appendChild(li);
+        const player = document.createElement('video');
+        player.controls = true;
+        player.autoplay = true;
+        player.style.width = '100%';
+        player.style.maxHeight = '70vh';
+        player.style.background = '#000';
+        player.style.borderRadius = '6px';
+        player.src = stream;
+        listing.appendChild(player);
+        setStatus('');
 
-      // HLS in non-Safari browsers needs hls.js
-      const isHls = /\.m3u8(\?|$)/i.test(url);
-      if (isHls && player.canPlayType('application/vnd.apple.mpegurl') === '') {
-        try {
+        // Safari/iOS prefers native HLS; desktop Chrome needs hls.js
+        if (stream.includes('.m3u8') && !player.canPlayType('application/vnd.apple.mpegurl')) {
           const { default: Hls } = await import('https://cdn.jsdelivr.net/npm/hls.js@1/dist/hls.min.js');
           if (Hls.isSupported()) {
-            const hls = new Hls({ xhrSetup: (xhr) => { xhr.withCredentials = true; } });
-            hls.loadSource(player.src);
+            const hls = new Hls();
+            hls.loadSource(stream);
             hls.attachMedia(player);
           }
-        } catch (e) { console.error(e); }
+        }
+        
+        player.play().catch(() => setStatus('Press play to start.', true));
+      } catch (e) {
+        console.error(e);
+        setStatus('Stream failed: ' + e.message, true);
       }
-
-      player.addEventListener('error', () => setStatus('Stream failed — see console.', true));
-      player.play().catch(() => setStatus('Press play to start.', true));
-      setStatus('');
     }
+
+    // ---- search ---------------------------------------------------------
 
     function openSearch() {
       searchBar.hidden = false;
@@ -253,27 +264,34 @@
       searchBar.hidden = true;
       loadSearch(q);
     });
-    searchInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') searchGo.click(); });
-
+    searchInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') searchGo.click();
+    });
     async function loadSearch(q) {
-      clearListing(); setStatus('Loading...'); setBreadcrumb(['Menu', 'Search', q]);
+      clearListing();
+      setStatus('Loading...');
+      setBreadcrumb(['Menu', 'Search', q]);
       try {
         const items = await scrape(SITE + PATHS.search + encodeURIComponent(q), 'top');
         setStatus('');
         if (!items.length) return setStatus('No results.');
-        items.forEach(it => addCard(it.name, () => loadPage(it.url), it.thumb));
+        items.forEach(it => addItem(it.name, () => loadPage(it.url), it.thumb));
       } catch (e) { handleError(e); }
     }
+
+    // ---- nav wiring -----------------------------------------------------
 
     document.querySelectorAll('nav#menu button').forEach(btn => {
       btn.addEventListener('click', () => {
         const v = btn.dataset.view;
-        if (v === 'top')             loadTop();
-        else if (v === 'popular')    loadPopular();
-        else if (v === 'categories') loadCategories();
-        else if (v === 'search')     openSearch();
+        if (v === 'top')            loadTop();
+        else if (v === 'popular')   loadPopular();
+        else if (v === 'categories')loadCategories();
+        else if (v === 'search')    openSearch();
       });
     });
+
+    // ---- boot: straight into Top Rated ---------------------------------
 
     loadTop();
   </script>
