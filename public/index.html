@@ -9,102 +9,47 @@
     * { box-sizing: border-box; }
     body {
       font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
-      margin: 0;
-      background: #111;
-      color: #eee;
-      min-height: 100vh;
-      display: flex;
-      flex-direction: column;
+      margin: 0; background: #111; color: #eee; min-height: 100vh;
+      display: flex; flex-direction: column;
     }
-    header {
-      padding: 16px 24px;
-      border-bottom: 1px solid #222;
-      background: #141414;
-    }
+    header { padding: 16px 24px; border-bottom: 1px solid #222; background: #141414; }
     header h1 { margin: 0; font-size: 20px; letter-spacing: 0.5px; }
     header .subtitle { margin: 4px 0 0; color: #888; font-size: 13px; }
-
     nav {
-      display: flex;
-      gap: 8px;
-      padding: 12px 24px;
-      flex-wrap: wrap;
-      border-bottom: 1px solid #222;
-      background: #131313;
+      display: flex; gap: 8px; padding: 12px 24px; flex-wrap: wrap;
+      border-bottom: 1px solid #222; background: #131313;
     }
     nav button {
-      background: #1c1c1c;
-      color: #eee;
-      border: 1px solid #333;
-      padding: 8px 14px;
-      border-radius: 6px;
-      cursor: pointer;
-      font-size: 14px;
-      transition: background 0.15s;
+      background: #1c1c1c; color: #eee; border: 1px solid #333;
+      padding: 8px 14px; border-radius: 6px; cursor: pointer; font-size: 14px;
     }
     nav button:hover { background: #262626; }
     nav button:active { background: #303030; }
-
-    main {
-      flex: 1;
-      padding: 16px 24px 24px;
-      max-width: 960px;
-      width: 100%;
-      margin: 0 auto;
-    }
-
-    #breadcrumb {
-      color: #888;
-      font-size: 13px;
-      margin-bottom: 12px;
-      min-height: 18px;
-    }
-
+    main { flex: 1; padding: 16px 24px 24px; max-width: 960px; width: 100%; margin: 0 auto; }
+    #breadcrumb { color: #888; font-size: 13px; margin-bottom: 12px; min-height: 18px; }
     #search-bar { display: flex; gap: 8px; margin-bottom: 16px; }
     #search-bar[hidden] { display: none; }
     #search-input {
-      flex: 1;
-      max-width: 420px;
-      background: #1c1c1c;
-      color: #eee;
-      border: 1px solid #333;
-      border-radius: 6px;
-      padding: 8px 12px;
-      font-size: 14px;
+      flex: 1; max-width: 420px; background: #1c1c1c; color: #eee;
+      border: 1px solid #333; border-radius: 6px; padding: 8px 12px; font-size: 14px;
     }
     #search-input:focus { outline: 1px solid #6cf; }
     #search-go {
-      background: #1c1c1c;
-      color: #eee;
-      border: 1px solid #333;
-      border-radius: 6px;
-      padding: 8px 16px;
-      cursor: pointer;
+      background: #1c1c1c; color: #eee; border: 1px solid #333;
+      border-radius: 6px; padding: 8px 16px; cursor: pointer;
     }
     #search-go:hover { background: #262626; }
-
     ul#listing { list-style: none; padding: 0; margin: 0; }
     ul#listing li { padding: 10px 0; border-bottom: 1px solid #1e1e1e; }
     ul#listing li:last-child { border-bottom: none; }
     ul#listing a {
-      color: #6cf;
-      text-decoration: none;
-      font-size: 15px;
-      display: block;
-      word-break: break-word;
+      color: #6cf; text-decoration: none; font-size: 15px;
+      display: block; word-break: break-word;
     }
     ul#listing a:hover { text-decoration: underline; }
-
     #status { color: #888; font-size: 13px; margin-top: 12px; min-height: 18px; }
     #status.error { color: #e66; }
-
-    footer {
-      padding: 16px 24px;
-      color: #666;
-      font-size: 12px;
-      border-top: 1px solid #222;
-      text-align: center;
-    }
+    footer { padding: 16px 24px; color: #666; font-size: 12px; border-top: 1px solid #222; text-align: center; }
   </style>
 </head>
 <body>
@@ -135,9 +80,8 @@
   <footer>Made by Jay</footer>
 
   <script>
-    // Easyporn — made by Jay
-    // Mirrors the Enigma2 screen hierarchy:
-    //   menu -> top/popular/categories -> pages -> videos -> play
+    // Easyporn front-end — made by Jay
+    // Boots straight into Top Rated. Same-origin /api/scrape backend.
 
     const SITE = 'https://www.hd-easyporn.com';
     const PATHS = {
@@ -147,80 +91,64 @@
       search: '/search/?k=',
     };
 
-    const listing    = document.getElementById('listing');
-    const statusEl   = document.getElementById('status');
-    const breadcrumb = document.getElementById('breadcrumb');
-    const searchBar  = document.getElementById('search-bar');
-    const searchInput= document.getElementById('search-input');
-    const searchGo   = document.getElementById('search-go');
-    const menuBtns   = document.querySelectorAll('nav#menu button');
+    const listing     = document.getElementById('listing');
+    const statusEl    = document.getElementById('status');
+    const breadcrumb  = document.getElementById('breadcrumb');
+    const searchBar   = document.getElementById('search-bar');
+    const searchInput = document.getElementById('search-input');
+    const searchGo    = document.getElementById('search-go');
 
     function setStatus(msg, isError = false) {
       statusEl.textContent = msg || '';
       statusEl.classList.toggle('error', isError);
     }
-
     function setBreadcrumb(parts) {
       breadcrumb.textContent = parts.filter(Boolean).join(' › ');
     }
-
     function clearListing() { listing.innerHTML = ''; }
-
     function addItem(label, onClick) {
       const li = document.createElement('li');
       const a = document.createElement('a');
-      a.href = '#';
-      a.textContent = label;
-      a.addEventListener('click', (e) => {
-        e.preventDefault();
-        onClick();
-      });
-      li.appendChild(a);
-      listing.appendChild(li);
+      a.href = '#'; a.textContent = label;
+      a.addEventListener('click', (e) => { e.preventDefault(); onClick(); });
+      li.appendChild(a); listing.appendChild(li);
     }
 
     async function scrape(url, type) {
       const endpoint = `/api/scrape?type=${encodeURIComponent(type)}&url=${encodeURIComponent(url)}`;
-      const res = await fetch(endpoint);
-      if (!res.ok) {
-        const body = await res.json().catch(() => ({}));
-        throw new Error(body.error || `scrape failed: ${res.status}`);
-      }
+      const res = await fetch(endpoint, { credentials: 'same-origin' });
+      if (!res.ok) throw new Error(`scrape failed: ${res.status}`);
       return res.json();
     }
-
     function handleError(e) {
-      console.error(e);
-      setStatus('Nothing... retry', true);
+      console.error(e); setStatus('Nothing... retry', true);
     }
 
-    function loadMenu() {
+    // ---- views ----------------------------------------------------------
+
+    async function loadTop() {
       clearListing();
-      setStatus('');
-      setBreadcrumb(['Menu']);
-      searchBar.hidden = true;
-      addItem('Easyporn top rated',    () => loadPages(PATHS.top, 'top'));
-      addItem('Easyporn most popular', () => loadPages(PATHS.popular, 'popular'));
-      addItem('Easyporn categories',   () => loadCategories());
-      addItem('SEARCH',                () => openSearch());
+      setStatus('Loading...');
+      setBreadcrumb(['Menu', 'Top rated']);
+      try {
+        const items = await scrape(SITE + PATHS.top, 'top');
+        setStatus('');
+        if (!items.length) return setStatus('No results.');
+        items.forEach(it => addItem(it.name, () => loadPage(it.url)));
+      } catch (e) { handleError(e); }
     }
 
-    function openSearch() {
-      searchBar.hidden = false;
-      searchInput.value = '';
-      searchInput.focus();
-      setBreadcrumb(['Menu', 'Search']);
+    async function loadPopular() {
+      clearListing();
+      setStatus('Loading...');
+      setBreadcrumb(['Menu', 'Most popular']);
+      try {
+        const items = await scrape(SITE + PATHS.popular, 'top');
+        setStatus('');
+        if (!items.length) return setStatus('No results.');
+        items.forEach(it => addItem(it.name, () => loadPage(it.url)));
+      } catch (e) { handleError(e); }
     }
-
-    searchGo.addEventListener('click', () => {
-      const q = searchInput.value.trim();
-      if (!q) return;
-      searchBar.hidden = true;
-      loadPages(PATHS.search + encodeURIComponent(q), 'search');
-    });
-    searchInput.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter') searchGo.click();
-    });
 
     async function loadCategories() {
       clearListing();
@@ -229,17 +157,7 @@
       try {
         const items = await scrape(SITE + PATHS.categories, 'categories');
         setStatus('');
-        items.forEach(it => addItem(it.name, () => loadPages(it.url, 'category')));
-      } catch (e) { handleError(e); }
-    }
-
-    async function loadPages(baseUrl, kind) {
-      clearListing();
-      setStatus('Loading...');
-      setBreadcrumb(['Menu', kind]);
-      try {
-        const items = await scrape(baseUrl, kind === 'category' ? 'category' : 'top');
-        setStatus('');
+        if (!items.length) return setStatus('No results.');
         items.forEach(it => addItem(it.name, () => loadPage(it.url)));
       } catch (e) { handleError(e); }
     }
@@ -251,6 +169,7 @@
       try {
         const items = await scrape(pageUrl, 'page');
         setStatus('');
+        if (!items.length) return setStatus('No results.');
         items.forEach(it => addItem(it.name, () => loadVideos(it.url)));
       } catch (e) { handleError(e); }
     }
@@ -262,6 +181,7 @@
       try {
         const items = await scrape(url, 'videos');
         setStatus('');
+        if (!items.length) return setStatus('No results.');
         items.forEach(it => addItem(it.name, () => playStream(it.url)));
       } catch (e) { handleError(e); }
     }
@@ -269,29 +189,59 @@
     async function playStream(url) {
       setStatus('Sending to player...');
       try {
-        const res = await fetch(`/api/play?stream=${encodeURIComponent(url)}`);
-        if (!res.ok) {
-          const body = await res.json().catch(() => ({}));
-          throw new Error(body.error || `play failed: ${res.status}`);
-        }
+        const res = await fetch(`/api/play?stream=${encodeURIComponent(url)}`,
+                                { credentials: 'same-origin' });
+        if (!res.ok) throw new Error(`play failed: ${res.status}`);
         setStatus('Sent to player.');
       } catch (e) {
-        setStatus('Play failed.', true);
-        console.error(e);
+        setStatus('Play failed.', true); console.error(e);
       }
     }
 
-    menuBtns.forEach(btn => {
+    // ---- search ---------------------------------------------------------
+
+    function openSearch() {
+      searchBar.hidden = false;
+      searchInput.value = '';
+      searchInput.focus();
+      setBreadcrumb(['Menu', 'Search']);
+    }
+    searchGo.addEventListener('click', () => {
+      const q = searchInput.value.trim();
+      if (!q) return;
+      searchBar.hidden = true;
+      loadSearch(q);
+    });
+    searchInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') searchGo.click();
+    });
+    async function loadSearch(q) {
+      clearListing();
+      setStatus('Loading...');
+      setBreadcrumb(['Menu', 'Search', q]);
+      try {
+        const items = await scrape(SITE + PATHS.search + encodeURIComponent(q), 'top');
+        setStatus('');
+        if (!items.length) return setStatus('No results.');
+        items.forEach(it => addItem(it.name, () => loadPage(it.url)));
+      } catch (e) { handleError(e); }
+    }
+
+    // ---- nav wiring -----------------------------------------------------
+
+    document.querySelectorAll('nav#menu button').forEach(btn => {
       btn.addEventListener('click', () => {
-        const view = btn.dataset.view;
-        if (view === 'top')             loadPages(PATHS.top, 'top');
-        else if (view === 'popular')    loadPages(PATHS.popular, 'popular');
-        else if (view === 'categories') loadCategories();
-        else if (view === 'search')     openSearch();
+        const v = btn.dataset.view;
+        if (v === 'top')            loadTop();
+        else if (v === 'popular')   loadPopular();
+        else if (v === 'categories')loadCategories();
+        else if (v === 'search')    openSearch();
       });
     });
 
-    loadMenu();
+    // ---- boot: straight into Top Rated ---------------------------------
+
+    loadTop();
   </script>
 </body>
 </html>
